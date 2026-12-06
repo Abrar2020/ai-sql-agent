@@ -1,12 +1,19 @@
-"""Bilingual management PoC. Run: python -m streamlit run dashboard_polished.py"""
+
 import sqlite3
+import os
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from create_database import initialize_database
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / 'sales.db'
+CLOUD_MODE = os.getenv("CLOUD_MODE", "TRUE").lower() == "true"
+
+# Automatically initialize the sample database
+if not DB.is_file():
+    initialize_database()
 st.set_page_config(page_title='Enterprise AI Analytics | Management PoC',page_icon='📊',layout='wide',initial_sidebar_state='expanded')
 st.markdown('''<style>
 .block-container {max-width:1250px;padding-top:1.25rem;padding-bottom:2rem}
@@ -76,12 +83,21 @@ with st.sidebar:
     language=st.radio('Language / اللغة',['English','العربية'],horizontal=True)
     lang='ar' if language=='العربية' else 'en'
     t=TEXT[lang]
-    mode=st.radio(t['mode'],['demo','live'],format_func=lambda x:t[x])
+    available_modes = ['demo'] if CLOUD_MODE else ['demo', 'live']
+
+    mode = st.radio(
+        t['mode'],
+        available_modes,
+        format_func=lambda x: t[x]
+    )
     st.divider()
     st.success(t['ready'])
     st.caption(t['demo_note'] if mode=='demo' else t['live_note'])
     st.warning(t['notice'])
-    st.caption('Local demonstration · localhost:8501')
+if CLOUD_MODE:
+        st.caption('Cloud demonstration · Sample data only')
+else:
+        st.caption('Local demonstration · localhost:8501')
 
 hero_cls='rtl' if lang=='ar' else ''
 st.markdown(f'<div class="hero {hero_cls}"><div class="eyebrow">{t["eyebrow"]}</div><h1>{t["title"]}</h1><p>{t["subtitle"]}</p></div>',unsafe_allow_html=True)
